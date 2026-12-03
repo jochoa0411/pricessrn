@@ -1271,7 +1271,7 @@ function _mostrarProgresoEnvio(alCliente){
 var _misCot = null, _filtroAprIni = false, _vista = 'mias';   // _vista: 'mias' | 'todas' (solo para quien ve las de todos)
 // Búsqueda en el servidor: «Mis cotizaciones» carga solo las más recientes (tope 120 en «Todas»).
 // Al escribir se pide /mis?q=… para encontrar también las antiguas; _misBusq = { term, rows } de la última respuesta.
-var _misBusq = null, _misBusqTimer = null, _misBusqSeq = 0, TOPE_MIS_TODAS = 120;
+var _misBusq = null, _misBusqTimer = null, _misBusqSeq = 0;
 
 // Buscador de la barra lateral: abre «Mis cotizaciones» con el texto ya aplicado como filtro.
 function buscarDesdeMenu(ev){
@@ -1359,9 +1359,7 @@ function renderMisCotizaciones(){
     if (f && (c.no_cotizacion + ' ' + c.cliente + ' ' + (c.cliente_nit || '') + ' ' + (c.creado_por_nombre || '') + ' ' + (c.vendedor_nombre || '')).toLowerCase().indexOf(f) < 0) return false;
     return _vista === 'todas' ? true : _vista === 'revisar' ? !!c.puede_autorizar : c.mia !== false;
   });
-  // Aviso honesto: «Todas» muestra solo las más recientes; la búsqueda sí alcanza las antiguas
-  var aviso = (_vista === 'todas' && !f && _misCot.length >= TOPE_MIS_TODAS)
-    ? '<p class="muted" style="font-size:13px;margin:8px 0">Mostrando las ' + TOPE_MIS_TODAS + ' más recientes. Escribe en el buscador para encontrar las antiguas.</p>' : '';
+  var aviso = '';   // «Todas» trae todas las cotizaciones de la empresa: sin aviso de tope
   var tab = function(v, txt, n){ return '<button type="button" role="tab" aria-selected="' + (_vista === v) + '" class="mq-tab' + (_vista === v ? ' on' : '') + '" onclick="_vista=\'' + v + '\';renderMisCotizaciones()">' + txt + '<span class="mq-n">' + n + '</span></button>'; };
   var barra = (verOtras ? '<div class="mq-seg" role="tablist" aria-label="Qué cotizaciones ver">' + tab('mias', 'Mías', mias.length) + tab('todas', 'Todas', _misCot.length) + (porAprobar.length ? tab('revisar', 'Por revisar', porAprobar.length) : '') + '</div>' : '');
   if (!lista.length) { el.innerHTML = barra + '<p class="mq-empty">' + (_misCot.length ? (_vista === 'mias' && !f ? 'Aún no has generado cotizaciones.' : 'Sin resultados.') : 'Aún no has generado cotizaciones.') + '</p>'; return; }
