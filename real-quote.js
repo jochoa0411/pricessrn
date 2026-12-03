@@ -1543,8 +1543,7 @@ function abrirAcciones(id){
     + (c.editable ? it('edit', 'Editar', 'abrirEditar(' + id + ')') : it('eye', 'Ver', 'abrirEditar(' + id + ')'))
     + (c.editable ? it('calc', 'Calcular precios', 'calcularDesdeMenu(' + id + ')') : '')
     + (c.tiene_calculo ? it('calc', 'Ver cálculo', 'verCalculo(' + id + ')') : '')
-    + it('print', 'Imprimir', "accionPdf(" + id + ",'imprimir')")
-    + it('download', 'Descargar PDF', "accionPdf(" + id + ",'descargar')")
+    + it('file', 'Ver PDF', "accionPdf(" + id + ")")
     + (c.mia === false ? '' : (c.bloqueo_envio
         ? it('mail', 'Enviar al cliente — bloqueado', 'toast(' + JSON.stringify(c.bloqueo_envio).replace(/"/g, '&quot;') + ", 'err')", 'dis')
         : it('mail', 'Enviar al cliente / por correo', 'abrirReenviar(' + id + ')')));
@@ -1629,11 +1628,15 @@ function cerrarModalPdf(){ document.getElementById('modalPdf').classList.add('hi
 async function accionPdf(id, modo){
   var c = _cotLocal(id) || {};
   toast('Preparando PDF…');
+  // La ventana se abre YA, dentro del toque del usuario (los navegadores bloquean ventanas abiertas después de un await)
+  var w = modo ? null : window.open('', '_blank');
   try {
     var r = await _api('/mis/' + id + '/pdf-link', { method: 'POST' });
-    if (!r.ok) { toast(r.data.error || 'No se pudo preparar el PDF', 'err'); return; }
+    if (!r.ok) { if (w) w.close(); toast(r.data.error || 'No se pudo preparar el PDF', 'err'); return; }
     // El nombre del archivo va como último tramo del enlace (igual al que se descarga en el PFS): el visor del teléfono y «Guardar» lo usan
     var url = COT_API_BASE + '/api/ventas/cotizaciones-publicas/pdf/' + r.data.token + (r.data.archivo ? '/' + encodeURIComponent(r.data.archivo) : '');
+    // Abre el PDF directo en la pestaña ya creada. Si el navegador bloqueó la ventana, cae al panel de respaldo de abajo.
+    if (w) { w.location.href = url; return; }
     var imprimir = modo === 'imprimir';
     document.getElementById('mpdfTitle').textContent = (imprimir ? 'Imprimir ' : 'Descargar ') + (c.no_cotizacion || 'cotización');
     var abrir = document.getElementById('mpdfAbrir'), desc = document.getElementById('mpdfDescargar');
@@ -1647,6 +1650,7 @@ async function accionPdf(id, modo){
     desc.className = 'btn btn-block ' + (imprimir ? 'btn-ghost' : 'btn-success');
     document.getElementById('modalPdf').classList.remove('hidden');
   } catch (e) {
+    if (w) w.close();
     if (!e.handled) toast('Sin conexión al sistema — revisa tu internet', 'err');
   }
 }
