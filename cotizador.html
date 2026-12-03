@@ -1405,7 +1405,7 @@ body.tl-bar-on #appShell .content { padding-bottom: 118px; }
     <div id="historial" class="seccion">
       <div class="card">
         <div class="mq-head"><div class="mq-title">Mis cotizaciones</div><button type="button" class="mq-pill" onclick="cargarMisCotizaciones(true)"><span class="ic" data-ic="refresh"></span> Actualizar</button></div>
-        <input type="search" id="misCotFiltro" class="mq-search" placeholder="Buscar por cliente, NIT o número…" oninput="renderMisCotizaciones()">
+        <input type="search" id="misCotFiltro" class="mq-search" placeholder="Buscar por cliente, NIT o número…" oninput="renderMisCotizaciones();buscarMisEnServidor(this.value)">
         <div id="misCotList"><p class="muted">Cargando…</p></div>
       </div>
       <div class="card">

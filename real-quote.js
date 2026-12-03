@@ -1269,6 +1269,9 @@ function _mostrarProgresoEnvio(alCliente){
 
 // ── Historial: mis cotizaciones en el sistema (consultar, editar, reenviar) + borradores locales ──
 var _misCot = null, _filtroAprIni = false, _vista = 'mias';   // _vista: 'mias' | 'todas' (solo para quien ve las de todos)
+// Búsqueda en el servidor: «Mis cotizaciones» carga solo las más recientes (tope 120 en «Todas»).
+// Al escribir se pide /mis?q=… para encontrar también las antiguas; _misBusq = { term, rows } de la última respuesta.
+var _misBusq = null, _misBusqTimer = null, _misBusqSeq = 0, TOPE_MIS_TODAS = 120;
 
 // Buscador de la barra lateral: abre «Mis cotizaciones» con el texto ya aplicado como filtro.
 function buscarDesdeMenu(ev){
@@ -1279,6 +1282,7 @@ function buscarDesdeMenu(ev){
   abrirSeccion('historial', item);
   document.getElementById('misCotFiltro').value = q;
   if (_misCot) renderMisCotizaciones();
+  buscarMisEnServidor(q);
   inp.value = ''; inp.blur();
 }
 function actualizarBadgeMis(){
@@ -1312,11 +1316,31 @@ async function cargarMisCotizaciones(force){
     var r = await _api('/mis');
     if (!r.ok) { el.innerHTML = '<p class="muted">' + _esc(r.data.error || 'No se pudieron cargar tus cotizaciones') + '</p>'; return; }
     _misCot = r.data;
+    _misBusq = null;   // la búsqueda previa pudo quedar vieja: se vuelve a pedir si hay texto
     actualizarBadgeMis();
     renderMisCotizaciones();
+    var f0 = (document.getElementById('misCotFiltro').value || '').trim();
+    if (f0) buscarMisEnServidor(f0);
   } catch (e) {
     if (!e.handled) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>';
   }
+}
+
+// Pide al servidor las cotizaciones que coinciden con el texto (incluye las fuera de las 120 más recientes).
+// Con debounce y descarta respuestas viejas. Si falla, queda el filtro local.
+function buscarMisEnServidor(term){
+  clearTimeout(_misBusqTimer);
+  term = String(term || '').trim().toLowerCase();
+  if (!term) { _misBusq = null; renderMisCotizaciones(); return; }
+  _misBusqTimer = setTimeout(async function(){
+    var seq = ++_misBusqSeq;
+    try {
+      var r = await _api('/mis?q=' + encodeURIComponent(term));
+      if (seq !== _misBusqSeq) return;                       // llegó una búsqueda más nueva
+      if (r.ok && Array.isArray(r.data)) _misBusq = { term: term, rows: r.data };
+    } catch (e) { /* sin conexión: se queda el filtro local */ }
+    renderMisCotizaciones();
+  }, 350);
 }
 
 function renderMisCotizaciones(){
@@ -1329,15 +1353,20 @@ function renderMisCotizaciones(){
   if (!_filtroAprIni) { _filtroAprIni = true; _vista = porAprobar.length ? 'revisar' : 'mias'; }
   if (!verOtras) _vista = 'mias';
   if (_vista === 'revisar' && !porAprobar.length) _vista = 'mias';
-  var lista = _misCot.filter(function(c){
+  // Con texto, usa la búsqueda del servidor (si ya llegó para este texto); si no, la lista cargada
+  var fuente = (f && _misBusq && _misBusq.term === f) ? _misBusq.rows : _misCot;
+  var lista = fuente.filter(function(c){
     if (f && (c.no_cotizacion + ' ' + c.cliente + ' ' + (c.cliente_nit || '') + ' ' + (c.creado_por_nombre || '') + ' ' + (c.vendedor_nombre || '')).toLowerCase().indexOf(f) < 0) return false;
     return _vista === 'todas' ? true : _vista === 'revisar' ? !!c.puede_autorizar : c.mia !== false;
   });
+  // Aviso honesto: «Todas» muestra solo las más recientes; la búsqueda sí alcanza las antiguas
+  var aviso = (_vista === 'todas' && !f && _misCot.length >= TOPE_MIS_TODAS)
+    ? '<p class="muted" style="font-size:13px;margin:8px 0">Mostrando las ' + TOPE_MIS_TODAS + ' más recientes. Escribe en el buscador para encontrar las antiguas.</p>' : '';
   var tab = function(v, txt, n){ return '<button type="button" role="tab" aria-selected="' + (_vista === v) + '" class="mq-tab' + (_vista === v ? ' on' : '') + '" onclick="_vista=\'' + v + '\';renderMisCotizaciones()">' + txt + '<span class="mq-n">' + n + '</span></button>'; };
   var barra = (verOtras ? '<div class="mq-seg" role="tablist" aria-label="Qué cotizaciones ver">' + tab('mias', 'Mías', mias.length) + tab('todas', 'Todas', _misCot.length) + (porAprobar.length ? tab('revisar', 'Por revisar', porAprobar.length) : '') + '</div>' : '');
   if (!lista.length) { el.innerHTML = barra + '<p class="mq-empty">' + (_misCot.length ? (_vista === 'mias' && !f ? 'Aún no has generado cotizaciones.' : 'Sin resultados.') : 'Aún no has generado cotizaciones.') + '</p>'; return; }
   var fecha = function(v){ try { return new Date(v).toLocaleString('es-GT', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
-  el.innerHTML = barra + lista.map(function(c){
+  el.innerHTML = barra + aviso + lista.map(function(c){
     var est = String(c.estatus || '').toUpperCase();
     // Una sola píldora de estado, por orden de prioridad
     var st, next = '';
