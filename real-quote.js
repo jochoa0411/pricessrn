@@ -1343,6 +1343,20 @@ function buscarMisEnServidor(term){
   }, 350);
 }
 
+// Seguimiento de la cotización convertida a pedido: pedido, pases de salida (TPS) y su factura (FEL). Solo si ya hay pedido.
+function _pedidoResumen(c){
+  if (!c.pedido_no_orden) return '';
+  var d = function(v){ try { return new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-GT', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  var est = c.pedido && c.pedido.estatus ? ' · ' + _esc(c.pedido.estatus) : '';
+  var h = '<div class="mq-next" style="margin-top:6px">Pedido ' + _esc(c.pedido_no_orden) + est + '</div>';
+  var pases = c.pases || [];
+  if (!pases.length) h += '<div class="mq-next">Sin pase de salida todavía</div>';
+  pases.forEach(function(p){
+    h += '<div class="mq-next">Pase de salida ' + _esc(p.num) + (p.fecha ? ' · ' + d(p.fecha) : '')
+       + (p.factura ? ' · Factura ' + _esc(p.factura) + (p.fecha_fac ? ' (' + d(p.fecha_fac) + ')' : '') : ' · Sin factura') + '</div>';
+  });
+  return h;
+}
 function renderMisCotizaciones(){
   var el = document.getElementById('misCotList');
   if (!_misCot) return;
@@ -1387,6 +1401,7 @@ function renderMisCotizaciones(){
       + '<div class="mq-meta">' + meta.map(_esc).join(' · ') + '</div>'
       + '<div class="mq-foot"><span class="mq-st mq-st-' + st[1] + '">' + _esc(st[0]) + '</span>'
       + (next ? '<span class="mq-next">' + _esc(next) + '</span>' : '') + '</div>'
+      + _pedidoResumen(c)
       + '<div class="mq-acts">'
       + '<button type="button" class="mq-pill mq-pill-main" onclick="abrirEditar(' + c.id + ')">' + (puedeRev ? 'Revisar' : c.editable ? 'Editar' : 'Ver') + '</button>'
       + '<button type="button" class="mq-pill mq-kebab" onclick="accionPdf(' + c.id + ')" aria-label="Abrir PDF" title="Abrir PDF">' + _ic('file') + '</button>'
