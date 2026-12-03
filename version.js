@@ -1,2 +1,2 @@
 // Lo escribe publicar.sh en cada publicación: no editar a mano.
-window.APP_VERSION = { version: '2.0', build: 52, fecha: '2026-12-03', nota: 'Mis cotizaciones: búsqueda en el servidor y aviso de tope (build 180)' };
+window.APP_VERSION = { version: '2.0', build: 181, fecha: '2026-12-03', nota: 'Mis cotizaciones: búsqueda en el servidor y aviso de tope' };
