@@ -1389,6 +1389,7 @@ function renderMisCotizaciones(){
       + (next ? '<span class="mq-next">' + _esc(next) + '</span>' : '') + '</div>'
       + '<div class="mq-acts">'
       + '<button type="button" class="mq-pill mq-pill-main" onclick="abrirEditar(' + c.id + ')">' + (puedeRev ? 'Revisar' : c.editable ? 'Editar' : 'Ver') + '</button>'
+      + '<button type="button" class="mq-pill mq-kebab" onclick="accionPdf(' + c.id + ')" aria-label="Abrir PDF" title="Abrir PDF">' + _ic('file') + '</button>'
       + '<button type="button" class="mq-pill mq-kebab" onclick="abrirAcciones(' + c.id + ')" aria-label="Más acciones">' + _ic('more') + '</button>'
       + '</div></article>';
   }).join('');
