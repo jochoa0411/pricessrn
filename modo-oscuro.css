@@ -306,6 +306,77 @@ html.tema-oscuro .nv-badge { background: #f5f5f7 !important; color: #000 !import
 html.tema-oscuro .nv-foot { border-top: 1px solid #38383a !important }
 html.tema-oscuro .nv-salir { color: #ff6961 !important }
 html.tema-oscuro .nv-salir:active { background: #1c1c1e !important }
+html.tema-oscuro .ed-box { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-x { background: #2c2c2e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-box .res-warn { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-box .res-warn strong { color: #f5f5f7 !important }
+html.tema-oscuro .ed-card { background: #1c1c1e !important; border: 1px solid #38383a !important }
+html.tema-oscuro .ed-card h5 { color: #98989d !important }
+html.tema-oscuro .ed-box .field label { color: #98989d !important }
+html.tema-oscuro .ed-box input, html.tema-oscuro .ed-box select, html.tema-oscuro .ed-box textarea { border: 1px solid #38383a !important; background: #2c2c2e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-box input[readonly].ed-locked { background: #2c2c2e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-hint { color: #98989d !important }
+html.tema-oscuro .ed-line { border: 1px solid #38383a !important }
+html.tema-oscuro .ed-nums label { color: #98989d !important }
+html.tema-oscuro .ed-sub { color: #f5f5f7 !important }
+html.tema-oscuro .ed-x-sm { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-lhead { color: #98989d !important }
+html.tema-oscuro .ed-calc { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-calc span:nth-child(odd) { color: #98989d !important }
+html.tema-oscuro .ed-pill { border: 1px solid #38383a !important; background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .ed-chk { color: #98989d !important }
+html.tema-oscuro .ed-more summary { color: #f5f5f7 !important }
+html.tema-oscuro .ed-more summary::after { color: #98989d !important }
+html.tema-oscuro .ed-actions { background: #1c1c1e !important }
+html.tema-oscuro #historial .card { background: #1c1c1e !important }
+html.tema-oscuro .mq-title { color: #f5f5f7 !important }
+html.tema-oscuro .mq-search { border: 1px solid #38383a !important; background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .mq-pill { border: 1px solid #38383a !important; background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .mq-seg { background: #2c2c2e !important }
+html.tema-oscuro .mq-tab { color: #f5f5f7 !important }
+html.tema-oscuro .mq-tab.on { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .mq-n { background: #2c2c2e !important; color: #f5f5f7 !important }
+html.tema-oscuro .mq-empty { color: #f5f5f7 !important }
+html.tema-oscuro .mq-card { background: #1c1c1e !important; border: 1px solid #38383a !important }
+html.tema-oscuro .mq-folio { color: #f5f5f7 !important }
+html.tema-oscuro .mq-cli strong { color: #f5f5f7 !important }
+html.tema-oscuro .mq-tot { color: #f5f5f7 !important }
+html.tema-oscuro .mq-meta { color: #f5f5f7 !important }
+html.tema-oscuro .mq-st { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro .mq-st-ok { background: #2c2c2e !important; color: #f5f5f7 !important }
+html.tema-oscuro .mq-st-warn { background: #3a2f1a !important; color: #ff9f0a !important }
+html.tema-oscuro .mq-next { color: #f5f5f7 !important }
+html.tema-oscuro .mq-danger { color: #ff6961 !important; border-color: #38383a !important; background: #1c1c1e !important }
+html.tema-oscuro #cotizar .card { background: #1c1c1e !important; border: 1px solid #38383a !important }
+html.tema-oscuro #cotizar .card-title { color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .card-title .ic svg { color: #98989d !important }
+html.tema-oscuro #cotizar .tab-btn { color: #98989d !important }
+html.tema-oscuro #cotizar .tab-btn.active { color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .opt-chip { border-color: #38383a !important; color: #f5f5f7 !important }
+html.tema-oscuro #cotizar input, html.tema-oscuro #cotizar select, html.tema-oscuro #cotizar textarea { border: 1px solid #38383a !important }
+html.tema-oscuro #cotizar .tl-modo { border: 1px solid #38383a !important }
+html.tema-oscuro #cotizar .tl-modo.on { background: #1c1c1e !important }
+html.tema-oscuro #cotizar .tl-modo.on .tl-modo-top { color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .tl-modo-p { color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .tl-modo-d, html.tema-oscuro #cotizar .tl-modo-p small { color: #98989d !important }
+html.tema-oscuro #cotizar .resultado { background: #1c1c1e !important; border: 1px solid #38383a !important }
+html.tema-oscuro #cotizar .resultado-row { border-bottom: 1px solid #38383a !important; color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .resultado-row > span { color: #98989d !important }
+html.tema-oscuro #cotizar .resultado-row strong { color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .warn-box { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .warn-box .ic svg { color: #98989d !important }
+html.tema-oscuro #cotizar .info-text { color: #98989d !important }
+html.tema-oscuro .ac-chk { color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .tl-hint { color: #98989d !important }
+html.tema-oscuro .ac-card { background: #1c1c1e !important; border: 1px solid #38383a !important }
+html.tema-oscuro .ac-row { border-bottom: 1px solid #38383a !important }
+html.tema-oscuro .ac-q { color: #f5f5f7 !important }
+html.tema-oscuro .ac-otra { color: #98989d !important }
+html.tema-oscuro .ac-otra input { border: 1px solid #38383a !important }
+html.tema-oscuro .ac-resumen { color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .ac-card .tl-presets { background: #2c2c2e !important }
+html.tema-oscuro #cotizar .ac-card .tl-presets button.on { background: #1c1c1e !important; color: #f5f5f7 !important }
+html.tema-oscuro #cotizar .ac-card .tl-or-q { border-color: #38383a !important }
 html.tema-oscuro body { color: #f5f5f7 !important }
 html.tema-oscuro label { color: #f5f5f7 !important }
 html.tema-oscuro label small { color: #f5f5f7 !important }
