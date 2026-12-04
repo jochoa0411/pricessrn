@@ -167,7 +167,7 @@ function _cerrarSesion(mensaje){
 function cerrarSesionManual(){ _cerrarSesion(); }
 
 // ── Facturas FEL (XML cargados en el PFS). Solo lectura. Visible únicamente si el servidor da permiso. ──
-var _fel = { dir: '', lista: [], timer: null, reqId: 0 };
+var _fel = { dir: '', vista: 'facturas', nit: '', lista: [], clientes: [], timer: null, reqId: 0 };
 function _felMostrarNav(ok){ var n = document.getElementById('navFacturas'); if (n) n.style.display = ok ? '' : 'none'; }
 async function verificarAccesoFacturas(){
   var sesion = _cargarSesion();
@@ -185,7 +185,20 @@ function felDireccion(d){
   });
   cargarFacturasFel();
 }
+function felCambiarVista(v){
+  _fel.vista = v; _fel.nit = '';
+  document.querySelectorAll('[data-fel-vista]').forEach(function(b){
+    var on = b.getAttribute('data-fel-vista') === v;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.getElementById('felDirSeg').style.display = v === 'facturas' ? '' : 'none';
+  document.getElementById('felFiltro').placeholder = v === 'facturas' ? 'Buscar por cliente, NIT, serie o número…' : 'Buscar cliente o NIT…';
+  document.getElementById('felCtrls').style.display = '';
+  cargarFacturasFel();
+}
 async function cargarFacturasFel(){
+  if (_fel.vista === 'clientes') return _fel.nit ? cargarEstadoFel(_fel.nit) : cargarClientesFel();
   var el = document.getElementById('felList');
   var id = ++_fel.reqId;
   var q = (document.getElementById('felFiltro').value || '').trim();
@@ -219,6 +232,84 @@ function renderFacturasFel(truncado){
       + '</article>';
   }).join('') + (truncado ? '<p class="mq-empty">Hay más de 300 resultados: afina la búsqueda.</p>' : '');
 }
+// ── Por cliente y estado de cuenta ──
+async function cargarClientesFel(){
+  var el = document.getElementById('felList');
+  var id = ++_fel.reqId;
+  var q = (document.getElementById('felFiltro').value || '').trim();
+  el.innerHTML = '<p class="muted">Cargando…</p>';
+  try {
+    var r = await _api('/fel/clientes' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    if (id !== _fel.reqId) return;
+    if (!r.ok) { el.innerHTML = '<p class="muted">' + _esc(r.data.error || 'No se pudo cargar la cartera') + '</p>'; return; }
+    _fel.clientes = r.data.clientes || [];
+    renderClientesFel();
+  } catch (e) {
+    if (!e.handled && id === _fel.reqId) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>';
+  }
+}
+function renderClientesFel(){
+  var el = document.getElementById('felList');
+  var C = _fel.clientes;
+  if (!C.length) { el.innerHTML = '<p class="mq-empty">No hay clientes con ese criterio.</p>'; return; }
+  el.innerHTML = C.map(function(c, i){
+    var saldo = c.saldos.map(function(s){ return _fmtMoneda(s.saldo, s.moneda); }).join(' · ');
+    return '<button type="button" class="mq-card" style="text-align:left;width:100%;cursor:pointer;font:inherit" onclick="felAbrirEstado(' + i + ')">'
+      + '<header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">' + _esc(c.nit || 'Sin NIT') + '</span><strong>' + _esc(c.nombre || '—') + '</strong></div></header>'
+      + '<div class="mq-meta">' + c.facturas + (c.facturas === 1 ? ' factura' : ' facturas') + ' · Saldo ' + _esc(saldo) + '</div>'
+      + '</button>';
+  }).join('');
+}
+function felAbrirEstado(idx){
+  var c = _fel.clientes[idx];
+  if (!c) return;
+  _fel.nit = c.nit;
+  document.getElementById('felCtrls').style.display = 'none';
+  cargarEstadoFel(c.nit);
+}
+function felVolverClientes(){
+  _fel.nit = '';
+  document.getElementById('felCtrls').style.display = '';
+  cargarClientesFel();
+}
+function _felVolverBtn(){ return '<button type="button" class="mq-pill" onclick="felVolverClientes()">← Clientes</button>'; }
+async function cargarEstadoFel(nit){
+  var el = document.getElementById('felList');
+  var id = ++_fel.reqId;
+  el.innerHTML = '<p class="muted">Cargando estado de cuenta…</p>';
+  try {
+    var r = await _api('/fel/estado?nit=' + encodeURIComponent(nit));
+    if (id !== _fel.reqId) return;
+    if (!r.ok) { el.innerHTML = '<p class="muted">' + _esc(r.data.error || 'No se pudo cargar el estado de cuenta') + '</p>' + _felVolverBtn(); return; }
+    renderEstadoFel(r.data);
+  } catch (e) {
+    if (!e.handled && id === _fel.reqId) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>' + _felVolverBtn();
+  }
+}
+function renderEstadoFel(e){
+  var el = document.getElementById('felList');
+  var resumen = e.saldos.map(function(s){
+    return '<div class="mq-meta">Facturado ' + _esc(_fmtMoneda(s.total, s.moneda)) + ' · Abonado ' + _esc(_fmtMoneda(s.cobrado, s.moneda)) + '</div>'
+      + '<div class="mq-tot" style="font-size:18px;display:block;margin:4px 0 8px">Saldo ' + _esc(_fmtMoneda(s.saldo, s.moneda)) + '</div>';
+  }).join('');
+  var cab = '<div style="margin-bottom:10px">' + _felVolverBtn() + '</div>'
+    + '<article class="mq-card"><header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">Estado de cuenta · ' + _esc(e.nit) + '</span><strong>' + _esc(e.nombre || '—') + '</strong></div></header>' + resumen + '</article>';
+  var docs = e.documentos.length ? e.documentos.slice().reverse().map(function(d){
+    var num = (d.serie || '') + (d.serie && d.numero ? '-' : '') + (d.numero || '');
+    var pagada = d.saldo <= 0.009;
+    var abonos = d.cobros.map(function(c){
+      var tipo = c.metodo === 'AJUSTE' ? 'Ajuste por corte' : (c.metodo || 'Abono');
+      return '<div class="mq-meta">' + _esc(c.fecha + ' · ' + tipo + ' · ' + _fmtMoneda(c.monto, d.moneda)) + '</div>';
+    }).join('');
+    return '<article class="mq-card"><header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">' + _esc(d.tipo_dte + ' ' + (num || '')) + '</span><strong>' + _esc(d.fecha) + '</strong></div>'
+      + '<span class="mq-tot">' + _esc(_fmtMoneda(d.saldo, d.moneda)) + '</span></header>'
+      + '<div class="mq-meta">Total ' + _esc(_fmtMoneda(d.total, d.moneda)) + (pagada ? ' · Pagada' : (d.cobrado ? ' · Abonado ' + _esc(_fmtMoneda(d.cobrado, d.moneda)) : '')) + '</div>'
+      + abonos
+      + '<div class="mq-acts"><button type="button" class="mq-pill" onclick="accionFacturaPdf(' + Number(d.id) + ')">Ver / imprimir PDF</button></div></article>';
+  }).join('') : '<p class="mq-empty">Sin facturas.</p>';
+  el.innerHTML = cab + docs;
+}
+
 // La ventana se abre dentro del toque (antes del await) para que el navegador no la bloquee.
 // El PDF se imprime desde el visor del teléfono (botón de imprimir o compartir).
 async function accionFacturaPdf(id){

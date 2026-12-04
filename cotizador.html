@@ -1410,11 +1410,17 @@ body.tl-bar-on #appShell .content { padding-bottom: 118px; }
     <div id="facturas" class="seccion">
       <div class="card">
         <div class="mq-head"><div class="mq-title">Facturas FEL</div><button type="button" class="mq-pill" onclick="cargarFacturasFel()"><span class="ic" data-ic="refresh"></span> Actualizar</button></div>
-        <input type="search" id="felFiltro" class="mq-search" placeholder="Buscar por cliente, NIT, serie o número…" oninput="felBuscarDiferido()">
-        <div class="mq-seg" role="tablist" aria-label="Qué facturas ver">
-          <button type="button" role="tab" class="mq-tab on" data-fel-dir="" aria-selected="true" onclick="felDireccion('')">Todas</button>
-          <button type="button" role="tab" class="mq-tab" data-fel-dir="EMITIDO" aria-selected="false" onclick="felDireccion('EMITIDO')">Emitidas</button>
-          <button type="button" role="tab" class="mq-tab" data-fel-dir="RECIBIDO" aria-selected="false" onclick="felDireccion('RECIBIDO')">Recibidas</button>
+        <div class="mq-seg" role="tablist" aria-label="Cómo ver las facturas">
+          <button type="button" role="tab" class="mq-tab on" data-fel-vista="facturas" aria-selected="true" onclick="felCambiarVista('facturas')">Facturas</button>
+          <button type="button" role="tab" class="mq-tab" data-fel-vista="clientes" aria-selected="false" onclick="felCambiarVista('clientes')">Por cliente</button>
+        </div>
+        <div id="felCtrls">
+          <input type="search" id="felFiltro" class="mq-search" placeholder="Buscar por cliente, NIT, serie o número…" oninput="felBuscarDiferido()">
+          <div class="mq-seg" id="felDirSeg" role="tablist" aria-label="Qué facturas ver">
+            <button type="button" role="tab" class="mq-tab on" data-fel-dir="" aria-selected="true" onclick="felDireccion('')">Todas</button>
+            <button type="button" role="tab" class="mq-tab" data-fel-dir="EMITIDO" aria-selected="false" onclick="felDireccion('EMITIDO')">Emitidas</button>
+            <button type="button" role="tab" class="mq-tab" data-fel-dir="RECIBIDO" aria-selected="false" onclick="felDireccion('RECIBIDO')">Recibidas</button>
+          </div>
         </div>
         <div id="felList"><p class="muted">Cargando…</p></div>
       </div>
