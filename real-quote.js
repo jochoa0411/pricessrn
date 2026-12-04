@@ -167,7 +167,7 @@ function _cerrarSesion(mensaje){
 function cerrarSesionManual(){ _cerrarSesion(); }
 
 // ── Facturas FEL (XML cargados en el PFS). Solo lectura. Visible únicamente si el servidor da permiso. ──
-var _fel = { dir: '', vista: 'facturas', nit: '', lista: [], clientes: [], timer: null, reqId: 0 };
+var _fel = { dir: '', vista: 'facturas', nit: '', lista: [], clientes: [], timer: null, reqId: 0, verPagadas: false, estado: null };
 function _felMostrarNav(ok){ var n = document.getElementById('navFacturas'); if (n) n.style.display = ok ? '' : 'none'; }
 async function verificarAccesoFacturas(){
   var sesion = _cargarSesion();
@@ -264,6 +264,7 @@ function felAbrirEstado(idx){
   var c = _fel.clientes[idx];
   if (!c) return;
   _fel.nit = c.nit;
+  _fel.verPagadas = false;
   document.getElementById('felCtrls').style.display = 'none';
   cargarEstadoFel(c.nit);
 }
@@ -286,28 +287,67 @@ async function cargarEstadoFel(nit){
     if (!e.handled && id === _fel.reqId) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>' + _felVolverBtn();
   }
 }
+// Fecha corta (1 ene 2027) desde 'YYYY-MM-DD'. Mediodía local para no correr el día por zona horaria.
+function _fechaCorta(iso){
+  if (!iso) return '—';
+  return new Date(iso + 'T12:00:00').toLocaleDateString('es-GT', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function _hoyIso(){
+  var h = new Date();
+  return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+}
+// Estado de cuenta, solo lectura. Compacto: saldo y vencimiento. Las pagadas van plegadas y muestran la fecha de abono.
 function renderEstadoFel(e){
+  _fel.estado = e;
   var el = document.getElementById('felList');
-  var resumen = e.saldos.map(function(s){
-    return '<div class="mq-meta">Facturado ' + _esc(_fmtMoneda(s.total, s.moneda)) + ' · Abonado ' + _esc(_fmtMoneda(s.cobrado, s.moneda)) + '</div>'
-      + '<div class="mq-tot" style="font-size:18px;display:block;margin:4px 0 8px">Saldo ' + _esc(_fmtMoneda(s.saldo, s.moneda)) + '</div>';
-  }).join('');
+  var pend = e.documentos.filter(function(d){ return d.saldo > 0.009; }).reverse();
+  var pag = e.documentos.filter(function(d){ return d.saldo <= 0.009; }).reverse();
+  var hoy = _hoyIso();
+  var proximo = pend.map(function(d){ return d.vence; }).filter(Boolean).sort()[0];
+  var saldo = e.saldos.filter(function(s){ return s.saldo > 0.009; }).map(function(s){ return _fmtMoneda(s.saldo, s.moneda); }).join(' · ') || _fmtMoneda(0, 'GTQ');
+  var resumenTxt = pend.length
+    ? pend.length + (pend.length === 1 ? ' factura' : ' facturas') + ' · próximo vencimiento ' + _fechaCorta(proximo)
+    : 'Sin saldo pendiente';
   var cab = '<div style="margin-bottom:10px">' + _felVolverBtn() + '</div>'
-    + '<article class="mq-card"><header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">Estado de cuenta · ' + _esc(e.nit) + '</span><strong>' + _esc(e.nombre || '—') + '</strong></div></header>' + resumen + '</article>';
-  var docs = e.documentos.length ? e.documentos.slice().reverse().map(function(d){
+    + '<article class="mq-card"><header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">Estado de cuenta · NIT ' + _esc(e.nit) + '</span><strong>' + _esc(e.nombre || '—') + '</strong></div></header>'
+    + '<div style="margin-top:10px"><small class="mq-fel-lbl">Saldo pendiente</small><div class="mq-fel-saldo">' + _esc(saldo) + '</div>'
+    + '<div class="mq-meta">' + _esc(resumenTxt) + '</div></div></article>';
+
+  function fila(d){
     var num = (d.serie || '') + (d.serie && d.numero ? '-' : '') + (d.numero || '');
-    var pagada = d.saldo <= 0.009;
-    var abonos = d.cobros.map(function(c){
-      var tipo = c.metodo === 'AJUSTE' ? 'Ajuste por corte' : (c.metodo || 'Abono');
-      return '<div class="mq-meta">' + _esc(c.fecha + ' · ' + tipo + ' · ' + _fmtMoneda(c.monto, d.moneda)) + '</div>';
+    return '<span class="mq-folio">' + _esc(d.tipo_dte + ' ' + (num || '')) + '</span>';
+  }
+  var cuerpo = '';
+  if (!e.documentos.length) cuerpo = '<p class="mq-empty">Sin facturas.</p>';
+  if (pend.length) {
+    cuerpo += '<h3 class="mq-fel-sec">Pendientes · ' + pend.length + '</h3>' + pend.map(function(d){
+      var vencida = d.vence && d.vence < hoy;
+      return '<article class="mq-card mq-fel-row">'
+        + '<div class="mq-fel-top"><div>' + fila(d)
+        + '<div class="mq-meta">Vence <strong>' + _esc(_fechaCorta(d.vence)) + '</strong>' + (vencida ? ' · <strong>Vencida</strong>' : '') + ' · ' + _esc(String(d.dias_credito || 30)) + ' días</div></div>'
+        + '<strong class="mq-tot">' + _esc(_fmtMoneda(d.saldo, d.moneda)) + '</strong></div>'
+        + '<div class="mq-acts"><button type="button" class="mq-pill" onclick="accionFacturaPdf(' + Number(d.id) + ')">Ver PDF</button></div></article>';
     }).join('');
-    return '<article class="mq-card"><header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">' + _esc(d.tipo_dte + ' ' + (num || '')) + '</span><strong>' + _esc(d.fecha) + '</strong></div>'
-      + '<span class="mq-tot">' + _esc(_fmtMoneda(d.saldo, d.moneda)) + '</span></header>'
-      + '<div class="mq-meta">Total ' + _esc(_fmtMoneda(d.total, d.moneda)) + (pagada ? ' · Pagada' : (d.cobrado ? ' · Abonado ' + _esc(_fmtMoneda(d.cobrado, d.moneda)) : '')) + '</div>'
-      + abonos
-      + '<div class="mq-acts"><button type="button" class="mq-pill" onclick="accionFacturaPdf(' + Number(d.id) + ')">Ver / imprimir PDF</button></div></article>';
-  }).join('') : '<p class="mq-empty">Sin facturas.</p>';
-  el.innerHTML = cab + docs;
+  } else if (e.documentos.length) {
+    cuerpo += '<p class="mq-empty">No tiene saldo pendiente.</p>';
+  }
+  if (pag.length) {
+    cuerpo += '<button type="button" class="mq-fel-toggle" aria-expanded="' + (_fel.verPagadas ? 'true' : 'false') + '" onclick="felTogglePagadas()">'
+      + (_fel.verPagadas ? 'Ocultar pagadas' : 'Ver pagadas · ' + pag.length) + '</button>';
+    if (_fel.verPagadas) {
+      cuerpo += pag.map(function(d){
+        return '<article class="mq-card mq-fel-row">'
+          + '<div class="mq-fel-top"><div>' + fila(d)
+          + '<div class="mq-meta">Abono <strong>' + _esc(_fechaCorta(d.fecha_abono)) + '</strong> · ' + _esc(_fmtMoneda(d.cobrado, d.moneda)) + '</div></div>'
+          + '<button type="button" class="mq-fel-linkbtn" onclick="accionFacturaPdf(' + Number(d.id) + ')">PDF</button></div></article>';
+      }).join('');
+    }
+  }
+  el.innerHTML = cab + cuerpo;
+}
+function felTogglePagadas(){
+  _fel.verPagadas = !_fel.verPagadas;
+  if (_fel.estado) renderEstadoFel(_fel.estado);
 }
 
 // La ventana se abre dentro del toque (antes del await) para que el navegador no la bloquee.
