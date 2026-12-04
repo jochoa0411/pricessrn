@@ -1052,6 +1052,10 @@ body.tl-bar-on #appShell .content { padding-bottom: 118px; }
       <div class="nv-t"><b>Mis cotizaciones</b><small>Buscar, editar y reenviar</small></div>
       <span class="nv-badge" id="navBadgeMis" style="display:none"></span>
     </div>
+    <div class="nav-item nv-item" id="navFacturas" style="display:none" onclick="abrirSeccion('facturas',this)">
+      <span class="ic" data-ic="file"></span>
+      <div class="nv-t"><b>Facturas FEL</b><small>Consultar e imprimir facturas</small></div>
+    </div>
     <div class="nav-item nv-item" onclick="mediosPagoAbrir()">
       <span class="ic" data-ic="file"></span>
       <div class="nv-t"><b>Medios de pago</b><small>Cuentas bancarias para compartir</small></div>
@@ -1402,6 +1406,18 @@ body.tl-bar-on #appShell .content { padding-bottom: 118px; }
 
     <div id="casos" class="seccion">
       <iframe src="casos-especiales.html" title="Casos especiales: armado de rollos" style="width:100%;height:82vh;min-height:520px;border:0;border-radius:20px;background:#F5F5F7"></iframe>
+    </div>
+    <div id="facturas" class="seccion">
+      <div class="card">
+        <div class="mq-head"><div class="mq-title">Facturas FEL</div><button type="button" class="mq-pill" onclick="cargarFacturasFel()"><span class="ic" data-ic="refresh"></span> Actualizar</button></div>
+        <input type="search" id="felFiltro" class="mq-search" placeholder="Buscar por cliente, NIT, serie o número…" oninput="felBuscarDiferido()">
+        <div class="mq-seg" role="tablist" aria-label="Qué facturas ver">
+          <button type="button" role="tab" class="mq-tab on" data-fel-dir="" aria-selected="true" onclick="felDireccion('')">Todas</button>
+          <button type="button" role="tab" class="mq-tab" data-fel-dir="EMITIDO" aria-selected="false" onclick="felDireccion('EMITIDO')">Emitidas</button>
+          <button type="button" role="tab" class="mq-tab" data-fel-dir="RECIBIDO" aria-selected="false" onclick="felDireccion('RECIBIDO')">Recibidas</button>
+        </div>
+        <div id="felList"><p class="muted">Cargando…</p></div>
+      </div>
     </div>
     <div id="historial" class="seccion">
       <div class="card">
@@ -1812,6 +1828,7 @@ function abrirSeccion(sec, el){
   el.classList.add('active');
   document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').style.display='none';
   if(sec==='historial') refrescarHistorial();
+  if(sec==='facturas' && typeof cargarFacturasFel==='function') cargarFacturasFel();
   LGM.emit('vista:cambio');
 }
 

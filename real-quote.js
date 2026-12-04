@@ -151,6 +151,7 @@ function _mostrarApp(sesion){
   document.getElementById('navUserCorreo').textContent = sesion.correo || '';
   document.getElementById('navUserIni').textContent = (nom.split(/\s+/).slice(0, 2).map(function(w){ return w.charAt(0); }).join('') || '?').toUpperCase();
   renovarSesionSiHaceFalta(sesion);
+  verificarAccesoFacturas();
   _cliCargarLocal();
   _renderRecientes();
   sincronizarClientes(true, true);
@@ -164,6 +165,75 @@ function _cerrarSesion(mensaje){
   if (mensaje) toast(mensaje, 'err');
 }
 function cerrarSesionManual(){ _cerrarSesion(); }
+
+// ── Facturas FEL (XML cargados en el PFS). Solo lectura. Visible únicamente si el servidor da permiso. ──
+var _fel = { dir: '', lista: [], timer: null, reqId: 0 };
+function _felMostrarNav(ok){ var n = document.getElementById('navFacturas'); if (n) n.style.display = ok ? '' : 'none'; }
+async function verificarAccesoFacturas(){
+  var sesion = _cargarSesion();
+  if (!sesion || !sesion.token) { _felMostrarNav(false); return; }
+  try { var r = await _api('/fel/acceso'); _felMostrarNav(!!(r.ok && r.data.puede)); }
+  catch (e) { _felMostrarNav(false); }
+}
+function felBuscarDiferido(){ clearTimeout(_fel.timer); _fel.timer = setTimeout(cargarFacturasFel, 350); }
+function felDireccion(d){
+  _fel.dir = d;
+  document.querySelectorAll('[data-fel-dir]').forEach(function(b){
+    var on = b.getAttribute('data-fel-dir') === d;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  cargarFacturasFel();
+}
+async function cargarFacturasFel(){
+  var el = document.getElementById('felList');
+  var id = ++_fel.reqId;
+  var q = (document.getElementById('felFiltro').value || '').trim();
+  var qs = [];
+  if (q) qs.push('q=' + encodeURIComponent(q));
+  if (_fel.dir) qs.push('direccion=' + _fel.dir);
+  el.innerHTML = '<p class="muted">Cargando…</p>';
+  try {
+    var r = await _api('/fel' + (qs.length ? '?' + qs.join('&') : ''));
+    if (id !== _fel.reqId) return;   // respuesta vieja: ya se pidió otra
+    if (!r.ok) { el.innerHTML = '<p class="muted">' + _esc(r.data.error || 'No se pudieron cargar las facturas') + '</p>'; return; }
+    _fel.lista = r.data.documentos || [];
+    renderFacturasFel(r.data.truncado);
+  } catch (e) {
+    if (!e.handled && id === _fel.reqId) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>';
+  }
+}
+function renderFacturasFel(truncado){
+  var el = document.getElementById('felList');
+  if (!_fel.lista.length) { el.innerHTML = '<p class="mq-empty">No hay facturas con ese criterio.</p>'; return; }
+  el.innerHTML = _fel.lista.map(function(d){
+    var contraparte = d.direccion === 'EMITIDO' ? d.receptor_nombre : d.emisor_nombre;
+    var numero = (d.serie || '') + (d.serie && d.numero ? '-' : '') + (d.numero || '') || d.uuid.slice(0, 8);
+    var fecha = d.fecha_emision ? new Date(d.fecha_emision + 'T12:00:00').toLocaleDateString('es-GT', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    var anulada = d.estatus === 'ANULADO';
+    return '<article class="mq-card">'
+      + '<header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">' + _esc(d.tipo_dte + ' ' + numero) + '</span><strong>' + _esc(contraparte || '—') + '</strong></div>'
+      + '<span class="mq-tot">' + _fmtMoneda(d.total, d.moneda) + '</span></header>'
+      + '<div class="mq-meta">' + _esc([fecha, d.direccion === 'EMITIDO' ? 'Emitida' : 'Recibida', anulada ? 'ANULADA' : ''].filter(Boolean).join(' · ')) + '</div>'
+      + '<div class="mq-acts"><button type="button" class="mq-pill" onclick="accionFacturaPdf(' + Number(d.id) + ')">Ver / imprimir PDF</button></div>'
+      + '</article>';
+  }).join('') + (truncado ? '<p class="mq-empty">Hay más de 300 resultados: afina la búsqueda.</p>' : '');
+}
+// La ventana se abre dentro del toque (antes del await) para que el navegador no la bloquee.
+// El PDF se imprime desde el visor del teléfono (botón de imprimir o compartir).
+async function accionFacturaPdf(id){
+  toast('Preparando PDF…');
+  var w = window.open('', '_blank');
+  try {
+    var r = await _api('/fel/' + id + '/pdf-link', { method: 'POST' });
+    if (!r.ok) { if (w) w.close(); toast(r.data.error || 'No se pudo preparar el PDF', 'err'); return; }
+    var url = COT_API_BASE + '/api/ventas/cotizaciones-publicas/fel-pdf/' + r.data.token + '/' + encodeURIComponent(r.data.archivo);
+    if (w) w.location.href = url; else window.location.href = url;
+  } catch (e) {
+    if (w) w.close();
+    if (!e.handled) toast('Sin conexión al sistema', 'err');
+  }
+}
 
 // Renueva el token (otros 30 días) si el actual se emitió hace más de un día. Silencioso: si falla por red
 // se sigue con el token actual; si el servidor lo rechaza (401), _api cierra la sesión.
