@@ -309,7 +309,8 @@ function renderEstadoFel(e){
   var resumenTxt = pend.length
     ? pend.length + (pend.length === 1 ? ' factura' : ' facturas') + ' · próximo vencimiento ' + _fechaCorta(proximo)
     : 'Sin saldo pendiente';
-  var cab = '<div style="margin-bottom:10px">' + _felVolverBtn() + '</div>'
+  var cab = '<div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">' + _felVolverBtn()
+    + '<button type="button" class="mq-pill" onclick="accionEstadoImpreso()">Imprimir estado de cuenta</button></div>'
     + '<article class="mq-card"><header class="mq-card-h"><div class="mq-cli"><span class="mq-folio">Estado de cuenta · NIT ' + _esc(e.nit) + '</span><strong>' + _esc(e.nombre || '—') + '</strong></div></header>'
     + '<div style="margin-top:10px"><small class="mq-fel-lbl">Saldo pendiente</small><div class="mq-fel-saldo">' + _esc(saldo) + '</div>'
     + '<div class="mq-meta">' + _esc(resumenTxt) + '</div></div></article>';
@@ -370,6 +371,22 @@ function felTogglePagadas(){
 
 // La ventana se abre dentro del toque (antes del await) para que el navegador no la bloquee.
 // El PDF se imprime desde el visor del teléfono (botón de imprimir o compartir).
+// Estado de cuenta imprimible (HTML) en una pestaña nueva, con enlace firmado de 10 min
+async function accionEstadoImpreso(){
+  var nit = _fel.estado && _fel.estado.nit;
+  if (!nit) return;
+  toast('Preparando estado de cuenta…');
+  var w = window.open('', '_blank');
+  try {
+    var r = await _api('/fel/estado/imprimir-link?nit=' + encodeURIComponent(nit), { method: 'POST' });
+    if (!r.ok) { if (w) w.close(); toast(r.data.error || 'No se pudo preparar el estado de cuenta', 'err'); return; }
+    var url = COT_API_BASE + '/api/ventas/cotizaciones-publicas/fel-estado/' + r.data.token;
+    if (w) w.location.href = url; else window.location.href = url;
+  } catch (e) {
+    if (w) w.close();
+    if (!e.handled) toast('Sin conexión al sistema', 'err');
+  }
+}
 async function accionFacturaPdf(id){
   toast('Preparando PDF…');
   var w = window.open('', '_blank');
