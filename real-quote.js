@@ -1469,23 +1469,36 @@ function _fechaCorta(v){
   try { return new Date(v).toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; }
 }
 
+// Si la lista en memoria tiene más de MIS_FRESCA_MS, se muestra al instante y se refresca en silencio
+// (PFS puede haber creado cotizaciones nuevas desde la última vez).
+var MIS_FRESCA_MS = 20 * 1000, _misCotTs = 0;
 async function cargarMisCotizaciones(force){
   var el = document.getElementById('misCotList');
-  if (!force && _misCot) { renderMisCotizaciones(); return; }
-  el.innerHTML = '<p class="muted">Cargando…</p>';
+  var fresca = _misCot && (Date.now() - _misCotTs) < MIS_FRESCA_MS;
+  if (!force && _misCot) { renderMisCotizaciones(); if (fresca) return; }
+  else if (!_misCot) el.innerHTML = '<p class="muted">Cargando…</p>';
   try {
     var r = await _api('/mis');
-    if (!r.ok) { el.innerHTML = '<p class="muted">' + _esc(r.data.error || 'No se pudieron cargar tus cotizaciones') + '</p>'; return; }
+    if (!r.ok) {
+      if (!_misCot) el.innerHTML = '<p class="muted">' + _esc(r.data.error || 'No se pudieron cargar tus cotizaciones') + '</p>';
+      return;   // con lista previa, un refresco silencioso fallido no borra lo que se ve
+    }
     _misCot = r.data;
+    _misCotTs = Date.now();
     _misBusq = null;   // la búsqueda previa pudo quedar vieja: se vuelve a pedir si hay texto
     actualizarBadgeMis();
     renderMisCotizaciones();
     var f0 = (document.getElementById('misCotFiltro').value || '').trim();
     if (f0) buscarMisEnServidor(f0);
   } catch (e) {
-    if (!e.handled) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>';
+    if (!e.handled && !_misCot) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>';
   }
 }
+
+// Al volver a la app (cambiar de app, desbloquear el teléfono) se refresca la lista si ya estaba cargada.
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState === 'visible' && _misCot && (Date.now() - _misCotTs) >= MIS_FRESCA_MS) cargarMisCotizaciones(false);
+});
 
 // Pide al servidor las cotizaciones que coinciden con el texto (incluye las fuera de las 120 más recientes).
 // Con debounce y descarta respuestas viejas. Si falla, queda el filtro local.
