@@ -287,6 +287,7 @@ async function cargarEstadoFel(nit){
     if (!e.handled && id === _fel.reqId) el.innerHTML = '<p class="muted">Sin conexión al sistema — revisa tu internet y toca Actualizar.</p>' + _felVolverBtn();
   }
 }
+var TIPO_ABONO_LBL = { NCRE: 'Nota de crédito', NABN: 'Nota de abono', CAIS: 'CAIS', RECI: 'Recibo' };
 // Fecha corta (1 ene 2027) desde 'YYYY-MM-DD'. Mediodía local para no correr el día por zona horaria.
 function _fechaCorta(iso){
   if (!iso) return '—';
@@ -331,9 +332,12 @@ function renderEstadoFel(e){
   } else if (e.documentos.length) {
     cuerpo += '<p class="mq-empty">No tiene saldo pendiente.</p>';
   }
-  if (pag.length) {
+  // Notas de crédito, notas de abono, CAIS y recibos: no son facturas, abonan al saldo.
+  var notas = e.abonos || [];
+  if (pag.length || notas.length) {
+    var n = pag.length + notas.length;
     cuerpo += '<button type="button" class="mq-fel-toggle" aria-expanded="' + (_fel.verPagadas ? 'true' : 'false') + '" onclick="felTogglePagadas()">'
-      + (_fel.verPagadas ? 'Ocultar pagadas' : 'Ver pagadas · ' + pag.length) + '</button>';
+      + (_fel.verPagadas ? 'Ocultar pagadas y notas' : 'Ver pagadas y notas · ' + n) + '</button>';
     if (_fel.verPagadas) {
       cuerpo += pag.map(function(d){
         return '<article class="mq-card mq-fel-row">'
@@ -341,6 +345,20 @@ function renderEstadoFel(e){
           + '<div class="mq-meta">Abono <strong>' + _esc(_fechaCorta(d.fecha_abono)) + '</strong> · ' + _esc(_fmtMoneda(d.cobrado, d.moneda)) + '</div></div>'
           + '<button type="button" class="mq-fel-linkbtn" onclick="accionFacturaPdf(' + Number(d.id) + ')">PDF</button></div></article>';
       }).join('');
+      if (notas.length) {
+        cuerpo += '<h3 class="mq-fel-sec">Notas y abonos · ' + notas.length + '</h3>' + notas.map(function(a){
+          var tipo = TIPO_ABONO_LBL[a.tipo_dte] || a.tipo_dte;
+          var num = (a.serie || '') + (a.serie && a.numero ? '-' : '') + (a.numero || '');
+          var ap = (a.aplicaciones || [])[0];
+          var fac = ap ? (e.documentos || []).filter(function(d){ return d.id === ap.factura_id; })[0] : null;
+          var destino = fac ? 'Aplicada a ' + fac.tipo_dte + ' ' + ((fac.serie || '') + (fac.serie && fac.numero ? '-' : '') + (fac.numero || ''))
+            : 'Sin aplicar (a cuenta)';
+          return '<article class="mq-card mq-fel-row">'
+            + '<div class="mq-fel-top"><div><span class="mq-folio">' + _esc(tipo + (num ? ' ' + num : '')) + '</span>'
+            + '<div class="mq-meta">' + _esc(_fechaCorta(a.fecha)) + ' · ' + _esc(destino) + '</div></div>'
+            + '<strong class="mq-tot">' + _esc(_fmtMoneda(a.monto, a.moneda)) + '</strong></div></article>';
+        }).join('');
+      }
     }
   }
   el.innerHTML = cab + cuerpo;
